@@ -2,8 +2,8 @@ import sympy as sp
 import sympy.physics.units as units
 from sympy.physics.units.util import convert_to
 
-from core.EngineeringVariables import *
-from core.EngineeringVariables import *
+from core.EngineeringTerms import *
+from core.EngineeringTerms import *
 
 class EngineeringEquation(sp.Eq):
 
@@ -46,7 +46,8 @@ class EngineeringEquation(sp.Eq):
                 if not variable.definition.confirm_expression(solution):
                     raise TypeError(f"{obj.name}: units are not consistent")
         return obj
-        
+           
+
     def substitute(self, **kwargs):
         var_by_id = {var.sym_id: var for var in self.variables}
         for key, value in kwargs.items():
@@ -61,3 +62,19 @@ class EngineeringEquation(sp.Eq):
                     # Debug: show why it failed
                     print(f"confirm_expression returned False for {value}")
                     raise ValueError(f"Units of {value} cannot convert to {var.definition.unit}")
+        return self
+                
+    def solve(self, solve_for=""):
+        var_by_id = {v.sym_id: v for v in self.variables}
+
+        var = var_by_id.get(solve_for)
+        if var is None:
+            raise ValueError(f"variable {var} not in {self.name} - {self}")
+        else:
+            sol = sp.solve(self,var)
+            if len(sol) == 1:
+                return sol[0]
+            elif len(sol) == 0  or sol is None:
+                raise ValueError(f"{self.name} cannot be solved in respect to {var}")
+            else:
+                return sol

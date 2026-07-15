@@ -1,12 +1,12 @@
 from core.EngineeringConstant import *
-from core.EngineeringVariables import *
+from core.EngineeringTerms import *
 from core.EngineeringUnit import *
 from core.EngineeringEquation import *
 import sympy as sp
 import sympy.physics.units as units
 
 
-'''
+
 class OhmsLaw(EngineeringEquation):
     R = EngineeringVariable("R", "Resistance")
     I = EngineeringVariable("I", "Current")
@@ -57,9 +57,10 @@ class CurrentDefinition(EngineeringEquation):
     name = "Current Definition"
     lhs = I
     rhs = sp.Derivative(Q,t)
-'''
+
     
 def test_functions():
+
     print(f"Test Case ohm = {UNIT_DEF["Resistance"].confirm_expression(units.ohms)}---------------------------------------")
     print(f"Test Case 5ohm = {UNIT_DEF["Resistance"].confirm_expression(5*units.ohms)}---------------------------------------")
     print(f"Test Case 5ohm*m = {UNIT_DEF["Resistance"].confirm_expression(5*units.ohms*units.meter)}---------------------------------------")
@@ -69,8 +70,14 @@ def test_functions():
 
     print()
 
-    R = EngineeringVariable("R","Time")
-    print()
+    ohms_law = OhmsLaw()
+    print(ohms_law)
+    print(ohms_law.substitute(R= 5*units.ohm))
+    V = ohms_law.solve("V")
+    power = ElectricalPowerLaw()
+    print(power.substitute(V=V))
+    I = power.solve("I")
+    
 
 
 
