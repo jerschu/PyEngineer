@@ -25,19 +25,11 @@ class EngineeringEquation(sp.Eq):
                     f"{obj.name}: {symbol} is not an engineering symbol"
                 )
 
-        obj.variables = [
-            x for x in obj.free_symbols
-            if isinstance(x, EngineeringVariable)
-        ]
-
-        obj.constants = [
-            x for x in obj.free_symbols
-            if isinstance(x, EngineeringConstant)
-        ]
+        obj.compute_unknowns()
 
         # Unit verification
-        if obj.variables:
-            variable = obj.variables[0]
+        if obj.unknowns:
+            variable = obj.unknowns[0]
             try:
                 solution = sp.solve(obj.lhs - obj.rhs, variable)[0]
             except IndexError:
@@ -47,9 +39,27 @@ class EngineeringEquation(sp.Eq):
                     raise TypeError(f"{obj.name}: units are not consistent")
         return obj
            
+    def compute_unknowns(self):
+        self.variables = [
+            x for x in self.free_symbols
+            if isinstance(x, EngineeringVariable)
+        ]
+
+        self.functions = [
+            f for f in self.atoms(sp.Function) 
+            if isinstance(f, EngineeringFunction)
+        ]
+
+        self.unknowns = self.variables + self.functions
+
+        self.constants = [
+            x for x in self.free_symbols
+            if isinstance(x, EngineeringConstant)
+        ]
+
 
     def substitute(self, **kwargs):
-        var_by_id = {var.sym_id: var for var in self.variables}
+        var_by_id = {var.symbol_id: var for var in self.unknowns}
         for key, value in kwargs.items():
             var = var_by_id.get(key)
             if var is None:
@@ -62,18 +72,24 @@ class EngineeringEquation(sp.Eq):
                     # Debug: show why it failed
                     print(f"confirm_expression returned False for {value}")
                     raise ValueError(f"Units of {value} cannot convert to {var.definition.unit}")
+        self.compute_unknowns()
         return self
                 
     def solve(self, solve_for=""):
-        var_by_id = {v.sym_id: v for v in self.variables}
+        var_by_id = {v.symbol_id: v for v in self.unknowns}
 
         var = var_by_id.get(solve_for)
         if var is None:
             raise ValueError(f"variable {var} not in {self.name} - {self}")
         else:
+            if self.has(sp.Derivative) or self.has(sp.Integral):
+                self = sp.dsolve(self, var)
             sol = sp.solve(self,var)
+
+            for i in range(len(sol)):
+                sol[i] = convert_to(sol[i],var.get_unit)
             if len(sol) == 1:
-                return sol[0]
+                return convert_to(sol[0],var.get_unit)
             elif len(sol) == 0  or sol is None:
                 raise ValueError(f"{self.name} cannot be solved in respect to {var}")
             else:

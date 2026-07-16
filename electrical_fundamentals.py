@@ -52,7 +52,7 @@ class ResistorParallel(EngineeringEquation):
 class CurrentDefinition(EngineeringEquation):
     I = EngineeringVariable("I", "Current")
     t = EngineeringVariable("t", "Time")
-    Q = EngineeringVariable("Q", "Charge")
+    Q = EngineeringFunction("Q", "Charge")(t)
 
     name = "Current Definition"
     lhs = I
@@ -76,11 +76,17 @@ def test_functions():
     V = ohms_law.solve("V")
     power = ElectricalPowerLaw()
     print(power.substitute(V=V))
-    I = power.solve("I")
+    I = power.solve("I")[1]
+    print("I =",I)
     
 
-
-
+    curr_def = CurrentDefinition()
+    curr_def.substitute(I=I)
+    Q = curr_def.solve("Q")
+    print("Q =",Q)
+    Q = Q.subs({EngineeringVariable("P","Power"):2*units.watt})
+    print(Q)
+    
 
 if __name__ == "__main__":
     test_functions()

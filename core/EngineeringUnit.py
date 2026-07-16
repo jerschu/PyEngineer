@@ -10,7 +10,6 @@ def get_unit(expr):
     Extract unit portion of an expression.
     """
     magnitude = expr
-
     for u in expr.atoms(Quantity):
         magnitude = magnitude.subs(u, 1)
 
@@ -22,7 +21,6 @@ def unit_expression_consistancy(expr):
     """
     if isinstance(expr, sp.Add):
         terms = expr.args
-
         term_units = [get_unit(term) for term in terms]
 
         # All units must match
@@ -63,12 +61,19 @@ class UnitDefinition:
 
         expression = sp.sympify(expression)
 
-        # Substitute variables with their units
+
         substitutions = {}
+
+        for sym in expression.atoms(sp.Function):
+            if hasattr(sym, "get_unit"):
+                substitutions[sym] = sym.get_unit
+                
         for sym in expression.free_symbols:
             if hasattr(sym, "get_unit"):
-                substitutions[sym] = sym.get_unit()
+                substitutions[sym] = sym.get_unit
+        
         unit_expr = expression.subs(substitutions)
+
         try:
             converted_expr = convert_to(unit_expr, self.unit)
             if converted_expr == self.unit:
@@ -85,14 +90,19 @@ class UnitDefinition:
     def __eq__(self, other):
         if not isinstance(other, UnitDefinition):
             return False
-        return self.name == other.name and self.confirm_expression(other.unit)
+        if not self.name is None:
+            name_check = self.name == other.name
+        else:
+            name_check = True
+        return name_check and self.confirm_expression(other.unit)
 
     def __hash__(self):
         # Assuming name is unique; include unit for robustness
         return hash((self.name, self.unit))
+    
 
-UnitDefinition(units.ampere,"Current", "Electrical  Current", "electrical")
-UnitDefinition(units.volt,"Voltage", "Potential Difference", "electrical")
+UnitDefinition(units.ampere, "Current", "Electrical  Current", "electrical")
+UnitDefinition(units.volt, "Voltage", "Potential Difference", "electrical")
 UnitDefinition(units.ohm, "Resistance", "Electrical Resistance", "electrical")
 UnitDefinition(units.watt, "Power", "Power", "general")
 UnitDefinition(units.coulomb, "Charge", "Electrical Charge", "electrical")
